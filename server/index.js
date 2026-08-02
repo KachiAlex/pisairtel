@@ -2,10 +2,11 @@ import express from 'express'
 import cors from 'cors'
 import bcrypt from 'bcryptjs'
 import jwt from 'jsonwebtoken'
-import { readFileSync, writeFileSync, existsSync } from 'fs'
+import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'fs'
 import { fileURLToPath } from 'url'
-import { dirname, join } from 'path'
-import { randomUUID } from 'crypto'
+import { dirname, join, extname } from 'path'
+import { randomUUID, randomBytes } from 'crypto'
+import multer from 'multer'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 
@@ -26,12 +27,31 @@ if (existsSync(envPath)) {
 const DATA_FILE = join(__dirname, 'data', 'solutions.json')
 const ADMIN_FILE = join(__dirname, 'data', 'admin.json')
 const USERS_FILE = join(__dirname, 'data', 'users.json')
+const UPLOAD_DIR = join(__dirname, 'data', 'uploads')
 const JWT_SECRET = process.env.JWT_SECRET || 'rKwvtj13EhoMZd2ypfGYUaCNzWmcxHk4Fu59iVROsl7BgQnILbDXq6ST0APeJ8'
 const PORT = process.env.PORT || 3001
+
+if (!existsSync(UPLOAD_DIR)) mkdirSync(UPLOAD_DIR, { recursive: true })
 
 const app = express()
 app.use(cors())
 app.use(express.json())
+
+const upload = multer({
+  storage: multer.diskStorage({
+    destination: UPLOAD_DIR,
+    filename: (req, file, cb) => {
+      const ext = extname(file.originalname)
+      cb(null, 'thumb_' + randomBytes(8).toString('hex') + ext)
+    }
+  }),
+  limits: { fileSize: 5 * 1024 * 1024 },
+  fileFilter: (req, file, cb) => {
+    const allowed = ['image/jpeg', 'image/png', 'image/webp', 'image/gif']
+    if (allowed.includes(file.mimetype)) cb(null, true)
+    else cb(new Error('Only JPG, PNG, WebP, and GIF images are allowed'))
+  }
+})
 
 /* ---------- helpers ---------- */
 
@@ -87,6 +107,8 @@ function authMiddleware(req, res, next) {
 
 /* ---------- public routes ---------- */
 
+app.use('/api/data/uploads', express.static(UPLOAD_DIR))
+
 app.get('/api/solutions', (req, res) => {
   const solutions = readSolutions()
   const sorted = [...solutions].sort((a, b) => a.order - b.order)
@@ -133,10 +155,17 @@ app.post('/api/admin/change-password', authMiddleware, async (req, res) => {
   res.json({ success: true })
 })
 
+/* ---------- upload thumbnail ---------- */
+
+app.post('/api/admin/upload', authMiddleware, upload.single('thumbnail'), (req, res) => {
+  if (!req.file) return res.status(400).json({ error: 'No file uploaded' })
+  res.json({ url: '/api/data/uploads/' + req.file.filename })
+})
+
 /* ---------- protected routes ---------- */
 
 app.post('/api/admin/solutions', authMiddleware, (req, res) => {
-  const { name, description, status, url, icon } = req.body
+  const { name, description, status, url, icon, thumbnail } = req.body
   if (!name || !description || !status) {
     return res.status(400).json({ error: 'name, description, and status are required' })
   }
@@ -148,6 +177,7 @@ app.post('/api/admin/solutions', authMiddleware, (req, res) => {
     status,
     url: url || '',
     icon: icon || 'info',
+    thumbnail: thumbnail || '',
     order: solutions.length
   }
   solutions.push(newSolution)
@@ -157,7 +187,7 @@ app.post('/api/admin/solutions', authMiddleware, (req, res) => {
 
 app.put('/api/admin/solutions/:id', authMiddleware, (req, res) => {
   const { id } = req.params
-  const { name, description, status, url, icon, order } = req.body
+  const { name, description, status, url, icon, thumbnail, order } = req.body
   const solutions = readSolutions()
   const idx = solutions.findIndex((s) => s.id === id)
   if (idx === -1) return res.status(404).json({ error: 'Solution not found' })
@@ -169,6 +199,7 @@ app.put('/api/admin/solutions/:id', authMiddleware, (req, res) => {
     ...(status !== undefined && { status }),
     ...(url !== undefined && { url }),
     ...(icon !== undefined && { icon }),
+    ...(thumbnail !== undefined && { thumbnail }),
     ...(order !== undefined && { order })
   }
   writeSolutions(solutions)

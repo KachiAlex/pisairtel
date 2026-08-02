@@ -96,6 +96,19 @@ export function getAdminEmail() {
   return localStorage.getItem('pisairtel_admin_email') || ''
 }
 
+export async function uploadThumbnail(file) {
+  const formData = new FormData()
+  formData.append('thumbnail', file)
+  const res = await fetch(`${API_BASE}/admin/upload`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${getToken()}` },
+    body: formData
+  })
+  const data = await res.json().catch(() => ({}))
+  if (!res.ok) throw new Error(data.error || 'Failed to upload image')
+  return data
+}
+
 /* ---------- user auth ---------- */
 
 function getUserToken() {

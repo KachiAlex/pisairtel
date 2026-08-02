@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import {
   fetchSolutions, adminLogin, createSolution, updateSolution, deleteSolution,
   changePassword, isLoggedIn, clearToken, getAdminEmail,
-  fetchUsers, createUser, deleteUser
+  fetchUsers, createUser, deleteUser, uploadThumbnail
 } from './api.js'
 
 const ICONS = {
@@ -265,6 +265,22 @@ function SolutionModal({ solution, icons, onSave, onClose }) {
   const [url, setUrl] = useState(solution.url || '')
   const [icon, setIcon] = useState(solution.icon || 'grid')
   const [thumbnail, setThumbnail] = useState(solution.thumbnail || '')
+  const [uploading, setUploading] = useState(false)
+  const [uploadError, setUploadError] = useState('')
+
+  const handleFileChange = async (e) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+    setUploading(true)
+    setUploadError('')
+    try {
+      const result = await uploadThumbnail(file)
+      setThumbnail(result.url)
+    } catch (err) {
+      setUploadError(err.message)
+    }
+    setUploading(false)
+  }
 
   const handleSubmit = (e) => {
     e.preventDefault()
@@ -299,8 +315,26 @@ function SolutionModal({ solution, icons, onSave, onClose }) {
             <input className="admin-input" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://erp.pisairtel.com" />
           </label>
           <label className="admin-field">
-            <span>Thumbnail URL</span>
-            <input className="admin-input" value={thumbnail} onChange={(e) => setThumbnail(e.target.value)} placeholder="/assets/erp-thumb.jpg" />
+            <span>Thumbnail image</span>
+            <div className="admin-upload-area">
+              {thumbnail && (
+                <div className="admin-upload-preview">
+                  <img src={thumbnail} alt="Thumbnail preview" />
+                </div>
+              )}
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp,image/gif"
+                onChange={handleFileChange}
+                disabled={uploading}
+                className="admin-file-input"
+              />
+              {uploading && <div className="admin-upload-status">Uploading...</div>}
+              {uploadError && <div className="admin-error">{uploadError}</div>}
+              {thumbnail && !uploading && (
+                <button type="button" className="btn btn-ghost admin-upload-remove" onClick={() => setThumbnail('')}>Remove image</button>
+              )}
+            </div>
           </label>
           <label className="admin-field">
             <span>Icon</span>

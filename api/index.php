@@ -148,6 +148,30 @@ if ($isAdmin) {
   if (!$auth || !isset($auth['role']) || $auth['role'] !== 'admin') send_json(401, ['error' => 'Invalid or expired token']);
 }
 
+/* ---------- upload thumbnail ---------- */
+if ($route === '/admin/upload' && $method === 'POST') {
+  if (!isset($_FILES['thumbnail']) || $_FILES['thumbnail']['error'] !== UPLOAD_ERR_OK) {
+    send_json(400, ['error' => 'No file uploaded or upload error']);
+  }
+  $file = $_FILES['thumbnail'];
+  $allowed = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+  if (!in_array($file['type'], $allowed)) {
+    send_json(400, ['error' => 'Only JPG, PNG, WebP, and GIF images are allowed']);
+  }
+  if ($file['size'] > 5 * 1024 * 1024) {
+    send_json(400, ['error' => 'Image must be under 5MB']);
+  }
+  $ext = pathinfo($file['name'], PATHINFO_EXTENSION);
+  $name = 'thumb_' . bin2hex(random_bytes(8)) . '.' . $ext;
+  $uploadDir = __DIR__ . '/data/uploads/';
+  if (!is_dir($uploadDir)) mkdir($uploadDir, 0755, true);
+  $dest = $uploadDir . $name;
+  if (!move_uploaded_file($file['tmp_name'], $dest)) {
+    send_json(500, ['error' => 'Failed to save uploaded file']);
+  }
+  send_json(200, ['url' => '/api/data/uploads/' . $name]);
+}
+
 /* ---------- change password ---------- */
 if ($route === '/admin/change-password' && $method === 'POST') {
   $auth = get_auth();
