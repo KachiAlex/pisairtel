@@ -1,0 +1,32 @@
+[
+  {
+    "id": "erp",
+    "name": "Pisairtel-ERP",
+    "description": "An AI-powered ERP solution that streamlines inventory, finance, and operations for growing businesses.",
+    "status": "live",
+    "url": "#",
+    "icon": "grid",
+    "thumbnail": "/assets/erp-thumb.jpg",
+    "order": 0
+  },
+  {
+    "id": "sms",
+    "name": "Pisairtel-SMS",
+    "description": "A robust school management solution with digital learning facilities, covering admissions, attendance, fees, and more.",
+    "status": "live",
+    "url": "#",
+    "icon": "school",
+    "thumbnail": "/assets/sms-thumb.jpg",
+    "order": 1
+  },
+  {
+    "id": "cms",
+    "name": "Pisairtel-CMS",
+    "description": "An innovative church management solution for modern congregations — membership, events, finance, and communication in one place.",
+    "status": "live",
+    "url": "#",
+    "icon": "info",
+    "thumbnail": "/assets/cms-thumb.jpg",
+    "order": 2
+  }
+]
