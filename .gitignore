@@ -4,3 +4,8 @@ dist/
 api/mail.config.php
 
 server/data/solutions.json
+
+pisairtel-deploy/
+pisairtel-deploy.zip
+pisairtel-deploy.tar
+pisairtel-deploy.tar.gz
