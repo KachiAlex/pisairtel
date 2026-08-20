@@ -2,6 +2,7 @@ import express from 'express'
 import cors from 'cors'
 import bcrypt from 'bcryptjs'
 import jwt from 'jsonwebtoken'
+import nodemailer from 'nodemailer'
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'fs'
 import { fileURLToPath } from 'url'
 import { dirname, join, extname } from 'path'
@@ -292,7 +293,19 @@ app.delete('/api/admin/users/:id', authMiddleware, (req, res) => {
 
 /* ---------- public contact form ---------- */
 
-app.post('/api/contact', (req, res) => {
+const smtpConfig = {
+  host: process.env.SMTP_HOST || 'smtp-relay.brevo.com',
+  port: parseInt(process.env.SMTP_PORT || '587'),
+  secure: false,
+  auth: {
+    user: process.env.SMTP_USER || '999d89001@smtp-brevo.com',
+    pass: process.env.SMTP_PASS || ''
+  }
+}
+
+const transporter = nodemailer.createTransport(smtpConfig)
+
+app.post('/api/contact', async (req, res) => {
   const { name, email, subject, message } = req.body
   if (!name || !email || !subject || !message) {
     return res.status(400).json({ error: 'All fields are required' })
@@ -302,11 +315,20 @@ app.post('/api/contact', (req, res) => {
     return res.status(400).json({ error: 'Invalid email address' })
   }
 
-  console.log(`Contact form submission from ${name} <${email}>:`)
-  console.log(`Subject: ${subject}`)
-  console.log(`Message: ${message}`)
-
-  res.json({ success: true })
+  try {
+    await transporter.sendMail({
+      from: `"${process.env.SMTP_FROM_NAME || 'Pisairtel Contact Form'}" <${process.env.SMTP_FROM_EMAIL || 'noreply@pisairtel.com'}>`,
+      to: process.env.CONTACT_TO_EMAIL || 'info@pisairtel.com',
+      replyTo: `"${name}" <${email}>`,
+      subject: `[Contact Form] ${subject}`,
+      text: `Name: ${name}\nEmail: ${email}\nSubject: ${subject}\n\nMessage:\n${message}`,
+      html: `<p><strong>Name:</strong> ${name}</p><p><strong>Email:</strong> ${email}</p><p><strong>Subject:</strong> ${subject}</p><p><strong>Message:</strong></p><p>${message.replace(/\n/g, '<br>')}</p>`
+    })
+    res.json({ success: true })
+  } catch (err) {
+    console.error('Email send error:', err.message)
+    res.status(500).json({ error: 'Failed to send email. Please try again later.' })
+  }
 })
 
 /* ---------- serve static files in production ---------- */
