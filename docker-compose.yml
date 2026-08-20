@@ -1,0 +1,12 @@
+services:
+  portal:
+    build: .
+    container_name: pisairtel-portal
+    restart: unless-stopped
+    ports:
+      - "3001:3001"
+    volumes:
+      - ./data:/app/server/data
+      - ./.env:/app/.env:ro
+    environment:
+      - NODE_ENV=production
