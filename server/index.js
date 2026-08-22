@@ -3,6 +3,7 @@ import cors from 'cors'
 import bcrypt from 'bcryptjs'
 import jwt from 'jsonwebtoken'
 import nodemailer from 'nodemailer'
+import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3'
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'fs'
 import { fileURLToPath } from 'url'
 import { dirname, join, extname } from 'path'
@@ -28,24 +29,28 @@ if (existsSync(envPath)) {
 const DATA_FILE = join(__dirname, 'data', 'solutions.json')
 const ADMIN_FILE = join(__dirname, 'data', 'admin.json')
 const USERS_FILE = join(__dirname, 'data', 'users.json')
-const UPLOAD_DIR = join(__dirname, 'data', 'uploads')
 const JWT_SECRET = process.env.JWT_SECRET || 'rKwvtj13EhoMZd2ypfGYUaCNzWmcxHk4Fu59iVROsl7BgQnILbDXq6ST0APeJ8'
 const PORT = process.env.PORT || 3001
 
-if (!existsSync(UPLOAD_DIR)) mkdirSync(UPLOAD_DIR, { recursive: true })
+const R2_ACCOUNT_ID = process.env.R2_ACCOUNT_ID
+const R2_BUCKET = process.env.R2_BUCKET || 'pisairtel'
+const R2_PUBLIC_URL = process.env.R2_PUBLIC_URL || 'https://pub-0445866a710a4e4289b98ffbb4abd14e.r2.dev'
+
+const s3 = new S3Client({
+  region: 'auto',
+  endpoint: `https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com`,
+  credentials: {
+    accessKeyId: process.env.R2_ACCESS_KEY_ID,
+    secretAccessKey: process.env.R2_SECRET_ACCESS_KEY,
+  },
+})
 
 const app = express()
 app.use(cors())
 app.use(express.json())
 
 const upload = multer({
-  storage: multer.diskStorage({
-    destination: UPLOAD_DIR,
-    filename: (req, file, cb) => {
-      const ext = extname(file.originalname)
-      cb(null, 'thumb_' + randomBytes(8).toString('hex') + ext)
-    }
-  }),
+  storage: multer.memoryStorage(),
   limits: { fileSize: 5 * 1024 * 1024 },
   fileFilter: (req, file, cb) => {
     const allowed = ['image/jpeg', 'image/png', 'image/webp', 'image/gif']
@@ -108,8 +113,6 @@ function authMiddleware(req, res, next) {
 
 /* ---------- public routes ---------- */
 
-app.use('/api/data/uploads', express.static(UPLOAD_DIR))
-
 app.get('/api/solutions', (req, res) => {
   const solutions = readSolutions()
   const sorted = [...solutions].sort((a, b) => a.order - b.order)
@@ -156,11 +159,28 @@ app.post('/api/admin/change-password', authMiddleware, async (req, res) => {
   res.json({ success: true })
 })
 
-/* ---------- upload thumbnail ---------- */
+/* ---------- upload thumbnail to R2 ---------- */
 
-app.post('/api/admin/upload', authMiddleware, upload.single('thumbnail'), (req, res) => {
+app.post('/api/admin/upload', authMiddleware, upload.single('thumbnail'), async (req, res) => {
   if (!req.file) return res.status(400).json({ error: 'No file uploaded' })
-  res.json({ url: '/api/data/uploads/' + req.file.filename })
+
+  const ext = extname(req.file.originalname)
+  const key = 'thumbnails/thumb_' + randomBytes(8).toString('hex') + ext
+
+  try {
+    await s3.send(new PutObjectCommand({
+      Bucket: R2_BUCKET,
+      Key: key,
+      Body: req.file.buffer,
+      ContentType: req.file.mimetype,
+    }))
+
+    const publicUrl = `${R2_PUBLIC_URL}/${key}`
+    res.json({ url: publicUrl })
+  } catch (err) {
+    console.error('R2 upload error:', err.message)
+    res.status(500).json({ error: 'Failed to upload image to storage' })
+  }
 })
 
 /* ---------- protected routes ---------- */
