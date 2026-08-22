@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { fetchSolutions } from './api.js'
+import Seo from './Seo.jsx'
 
 export default function About() {
   const [solutions, setSolutions] = useState([])
@@ -11,6 +12,7 @@ export default function About() {
 
   return (
     <div className="page-wrapper">
+      <Seo title="About" description="Pisairtel is a technology company building intelligent, industry-focused software solutions. Learn about our mission, our products, and our commitment to making technology useful, secure, and beautifully simple." path="/about" />
       <header>
         <div className="wrap header-inner">
           <Link to="/" className="logo"><span className="pi">π</span>&nbsp;sairtel</Link>
@@ -63,9 +65,9 @@ export default function About() {
             <span className="d"></span>All systems operational · © 2026 Pisairtel Technologies
           </div>
           <div className="footer-links">
-            <a href="#">Privacy</a>
-            <a href="#">Terms</a>
-            <a href="#">Support</a>
+            <Link to="/contact">Contact</Link>
+            <Link to="/about">About</Link>
+            <Link to="/solutions">Solutions</Link>
           </div>
         </div>
       </footer>

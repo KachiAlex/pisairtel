@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { sendContactMessage } from './api.js'
+import Seo from './Seo.jsx'
 
 export default function Contact() {
   const [form, setForm] = useState({ name: '', email: '', subject: '', message: '' })
@@ -27,6 +28,7 @@ export default function Contact() {
 
   return (
     <div className="page-wrapper">
+      <Seo title="Contact" description="Get in touch with Pisairtel Technologies. Email us at info@pisairtel.com or visit our office in Ogba, Lagos, Nigeria. We'd love to hear from you." path="/contact" />
       <header>
         <div className="wrap header-inner">
           <Link to="/" className="logo"><span className="pi">π</span>&nbsp;sairtel</Link>
@@ -110,9 +112,9 @@ export default function Contact() {
             <span className="d"></span>All systems operational · © 2026 Pisairtel Technologies
           </div>
           <div className="footer-links">
-            <a href="#">Privacy</a>
-            <a href="#">Terms</a>
-            <a href="#">Support</a>
+            <Link to="/contact">Contact</Link>
+            <Link to="/about">About</Link>
+            <Link to="/solutions">Solutions</Link>
           </div>
         </div>
       </footer>

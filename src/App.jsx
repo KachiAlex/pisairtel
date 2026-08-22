@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { fetchSolutions } from './api.js'
+import Seo from './Seo.jsx'
 
 /* ---------- hooks ---------- */
 
@@ -396,9 +397,9 @@ function Footer() {
           <span className="d"></span>All systems operational · © 2026 Pisairtel Technologies
         </div>
         <div className="footer-links">
-          <a href="#">Privacy</a>
-          <a href="#">Terms</a>
-          <a href="#">Support</a>
+          <Link to="/contact">Contact</Link>
+          <Link to="/about">About</Link>
+          <Link to="/solutions">Solutions</Link>
         </div>
       </div>
     </footer>
@@ -423,6 +424,7 @@ export default function App() {
 
   return (
     <>
+      <Seo />
       <Header />
       <Hero liveCount={liveCount} />
       <TrustStrip />

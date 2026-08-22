@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { fetchSolutions } from './api.js'
+import Seo from './Seo.jsx'
 
 const ICONS = {
   grid: <svg viewBox="0 0 24 24" fill="none" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.4" /><rect x="14" y="3" width="7" height="7" rx="1.4" /><rect x="3" y="14" width="7" height="7" rx="1.4" /><rect x="14" y="14" width="7" height="7" rx="1.4" /></svg>,
@@ -48,6 +49,7 @@ export default function Solutions() {
 
   return (
     <div className="page-wrapper">
+      <Seo title="Solutions" description="Explore Pisairtel's AI-powered software solutions: Pisairtel-ERP for business operations, Pisairtel-SMS for school management, and Pisairtel-CMS for church management." path="/solutions" />
       <header>
         <div className="wrap header-inner">
           <Link to="/" className="logo"><span className="pi">π</span>&nbsp;sairtel</Link>
@@ -95,9 +97,9 @@ export default function Solutions() {
             <span className="d"></span>All systems operational · © 2026 Pisairtel Technologies
           </div>
           <div className="footer-links">
-            <a href="#">Privacy</a>
-            <a href="#">Terms</a>
-            <a href="#">Support</a>
+            <Link to="/contact">Contact</Link>
+            <Link to="/about">About</Link>
+            <Link to="/solutions">Solutions</Link>
           </div>
         </div>
       </footer>

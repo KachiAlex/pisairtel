@@ -1,8 +1,10 @@
 import { Link } from 'react-router-dom'
+import Seo from './Seo.jsx'
 
 export default function NotFound() {
   return (
     <div className="page-wrapper">
+      <Seo title="Page Not Found" description="The page you're looking for doesn't exist." path="/404" />
       <header>
         <div className="wrap header-inner">
           <Link to="/" className="logo"><span className="pi">π</span>&nbsp;sairtel</Link>
@@ -32,9 +34,9 @@ export default function NotFound() {
             <span className="d"></span>All systems operational · © 2026 Pisairtel Technologies
           </div>
           <div className="footer-links">
-            <a href="#">Privacy</a>
-            <a href="#">Terms</a>
-            <a href="#">Support</a>
+            <Link to="/contact">Contact</Link>
+            <Link to="/about">About</Link>
+            <Link to="/solutions">Solutions</Link>
           </div>
         </div>
       </footer>
